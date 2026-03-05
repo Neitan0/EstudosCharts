@@ -1,0 +1,233 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model auditoriaacesso {
+  nomeusuario String?   @db.VarChar(255)
+  data        DateTime? @default(now()) @db.Timestamptz(6)
+  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario_id  String?   @db.Uuid
+  usuario     usuario?  @relation(fields: [usuario_id], references: [id], map: "fk_auditoria_acesso")
+}
+
+model cargo {
+  nome      String    @unique
+  descricao String?
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario   usuario[]
+}
+
+model filial {
+  id                  Int       @id @default(autoincrement())
+  nome                String    @db.VarChar(255)
+  cnpj                String    @unique @db.VarChar(18)
+  municipio_id        Int
+  inscricao_estadual  String?   @db.VarChar(30)
+  inscricao_municipal String?   @db.VarChar(30)
+  razao_social        String?   @db.VarChar(255)
+  telefone            String?   @db.VarChar(20)
+  endereco            String?   @db.VarChar(255)
+  celular             String?   @db.VarChar(20)
+  municipio           municipio @relation(fields: [municipio_id], references: [id])
+  pedidos             pedidos[]
+  usuario             usuario[]
+}
+
+model historico_notificacoes {
+  notificacao_original_id                                           Int
+  status_original                                                   String
+  status_final                                                      String
+  tipo                                                              String
+  mensagem                                                          String?
+  data_envio                                                        DateTime
+  data_resposta                                                     DateTime
+  tempo_resposta_minutos                                            Int?
+  created_at                                                        DateTime @default(now()) @db.Timestamptz(6)
+  pedido_destinatario                                               String?
+  pedido_nf                                                         String?
+  pedido_numero                                                     String?
+  id                                                                String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pedido_id                                                         String?  @db.Uuid
+  motorista_remetente_id                                            String   @db.Uuid
+  motorista_destinatario_id                                         String   @db.Uuid
+  usuario_historico_notificacoes_motorista_destinatario_idTousuario usuario  @relation("historico_notificacoes_motorista_destinatario_idTousuario", fields: [motorista_destinatario_id], references: [id], map: "fk_hist_n_motorista_dest")
+  usuario_historico_notificacoes_motorista_remetente_idTousuario    usuario  @relation("historico_notificacoes_motorista_remetente_idTousuario", fields: [motorista_remetente_id], references: [id], map: "fk_hist_n_motorista_remet")
+  pedidos                                                           pedidos? @relation(fields: [pedido_id], references: [id], map: "fk_hist_n_pedido")
+}
+
+model historico_pedidos {
+  pedido                String?
+  nf                    String
+  remessa               String?
+  cidade                String?
+  bairro                String?
+  cep                   String?
+  subrota               String?
+  endereco              String?
+  nome_destinatario     String?
+  sequencia             Int?
+  usuario_que_finalizou String?  @db.VarChar(255)
+  created_at            DateTime @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime @default(now()) @db.Timestamptz(6)
+  chave_nfe             String?
+  volumes               Int?
+  embarcador            String?
+  sla                   String?
+  id                    String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario_id            String?  @db.Uuid
+  usuario               usuario? @relation(fields: [usuario_id], references: [id], map: "fk_hist_p_usuario")
+}
+
+model municipio {
+  id     Int      @id @default(autoincrement())
+  nome   String   @db.VarChar(100)
+  uf_id  Int
+  filial filial[]
+  uf     uf       @relation(fields: [uf_id], references: [id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model pedido_motoristas {
+  status                                                String    @default("pendente")
+  data_solicitacao                                      DateTime  @default(now()) @db.Timestamptz(6)
+  data_resposta                                         DateTime? @db.Timestamptz(6)
+  created_at                                            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                                            DateTime  @default(now()) @db.Timestamptz(6)
+  id                                                    String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pedido_id                                             String    @db.Uuid
+  usuario_origem_id                                     String?   @db.Uuid
+  usuario_destino_id                                    String?   @db.Uuid
+  pedidos                                               pedidos   @relation(fields: [pedido_id], references: [id], onDelete: Cascade, map: "fk_mot_pedido")
+  usuario_pedido_motoristas_usuario_destino_idTousuario usuario?  @relation("pedido_motoristas_usuario_destino_idTousuario", fields: [usuario_destino_id], references: [id], map: "fk_usuario_destino")
+  usuario_pedido_motoristas_usuario_origem_idTousuario  usuario?  @relation("pedido_motoristas_usuario_origem_idTousuario", fields: [usuario_origem_id], references: [id], map: "fk_usuario_origem")
+}
+
+model pedido_notificacoes {
+  status                                                         String    @default("pendente")
+  tipo                                                           String    @default("transferencia")
+  mensagem                                                       String?
+  data_envio                                                     DateTime  @default(now()) @db.Timestamptz(6)
+  data_resposta                                                  DateTime? @db.Timestamptz(6)
+  expira_em                                                      DateTime? @db.Timestamptz(6)
+  created_at                                                     DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                                                     DateTime  @default(now()) @db.Timestamptz(6)
+  id                                                             String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pedido_id                                                      String?   @db.Uuid
+  motorista_remetente_id                                         String?   @db.Uuid
+  motorista_destinatario_id                                      String?   @db.Uuid
+  usuario_pedido_notificacoes_motorista_destinatario_idTousuario usuario?  @relation("pedido_notificacoes_motorista_destinatario_idTousuario", fields: [motorista_destinatario_id], references: [id], onDelete: Restrict, map: "fk_notif_motorista_desti")
+  usuario_pedido_notificacoes_motorista_remetente_idTousuario    usuario?  @relation("pedido_notificacoes_motorista_remetente_idTousuario", fields: [motorista_remetente_id], references: [id], onDelete: Restrict, map: "fk_notif_motorista_remet")
+  pedidos                                                        pedidos?  @relation(fields: [pedido_id], references: [id], onDelete: Cascade, map: "fk_notif_pedido")
+}
+
+model pedido_rejeicoes {
+  motivo                                                  String
+  created_at                                              DateTime @default(now()) @db.Timestamptz(6)
+  id                                                      String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pedido_id                                               String?  @db.Uuid
+  motorista_rejeitor_id                                   String?  @db.Uuid
+  motorista_destino_id                                    String?  @db.Uuid
+  usuario_pedido_rejeicoes_motorista_destino_idTousuario  usuario? @relation("pedido_rejeicoes_motorista_destino_idTousuario", fields: [motorista_destino_id], references: [id], map: "fk_rej_motorista_dest")
+  usuario_pedido_rejeicoes_motorista_rejeitor_idTousuario usuario? @relation("pedido_rejeicoes_motorista_rejeitor_idTousuario", fields: [motorista_rejeitor_id], references: [id], onDelete: Restrict, map: "fk_rej_motorista_rejei")
+  pedidos                                                 pedidos? @relation(fields: [pedido_id], references: [id], onDelete: Cascade, map: "fk_rej_pedido")
+}
+
+model pedidos {
+  pedido                 String?
+  nf                     String
+  remessa                String?
+  cidade                 String?
+  bairro                 String?
+  cep                    String?
+  subrota                String?
+  endereco               String?
+  nome_destinatario      String?
+  sequencia              Int?
+  created_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
+  chave_nfe              String                   @unique
+  volumes                Int?
+  embarcador             String?
+  sla                    String?
+  id_cd                  Int?
+  id                     String                   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario_id             String?                  @db.Uuid
+  filial_id              Int?
+  historico_notificacoes historico_notificacoes[]
+  pedido_motoristas      pedido_motoristas[]
+  pedido_notificacoes    pedido_notificacoes[]
+  pedido_rejeicoes       pedido_rejeicoes[]
+  usuario                usuario?                 @relation(fields: [usuario_id], references: [id], map: "fk_pedidos_usuario")
+  filial                 filial?                  @relation(fields: [filial_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pedidos_perdidos       pedidos_perdidos[]
+}
+
+model pedidos_perdidos {
+  motivo                                                   String
+  data_perdido                                             DateTime  @default(now()) @db.Timestamptz(6)
+  recuperado                                               Boolean   @default(false)
+  data_recuperado                                          DateTime? @db.Timestamptz(6)
+  observacoes                                              String?
+  created_at                                               DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                                               DateTime  @default(now()) @db.Timestamptz(6)
+  id                                                       String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pedido_id                                                String    @db.Uuid
+  motorista_ultimo_id                                      String?   @db.Uuid
+  usuario_recuperador_id                                   String?   @db.Uuid
+  usuario_pedidos_perdidos_motorista_ultimo_idTousuario    usuario?  @relation("pedidos_perdidos_motorista_ultimo_idTousuario", fields: [motorista_ultimo_id], references: [id], map: "fk_perd_motorista_ulti")
+  pedidos                                                  pedidos   @relation(fields: [pedido_id], references: [id], onDelete: Cascade, map: "fk_perd_pedido")
+  usuario_pedidos_perdidos_usuario_recuperador_idTousuario usuario?  @relation("pedidos_perdidos_usuario_recuperador_idTousuario", fields: [usuario_recuperador_id], references: [id], map: "fk_perd_usuario_recu")
+}
+
+model setor {
+  nome    String    @unique
+  id      String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  usuario usuario[]
+}
+
+model uf {
+  id        Int         @id @default(autoincrement())
+  uf        String      @unique @db.Char(2)
+  nome      String      @db.VarChar(50)
+  municipio municipio[]
+}
+
+model usuario {
+  nome                                                                             String                   @db.VarChar(255)
+  email                                                                            String                   @unique @db.VarChar(255)
+  celular                                                                          String?                  @db.VarChar(20)
+  filial_id                                                                        Int
+  status                                                                           Boolean                  @default(true)
+  login                                                                            String                   @unique @db.VarChar(100)
+  senha                                                                            String                   @db.VarChar(255)
+  atualizado_por                                                                   String                   @db.VarChar(255)
+  ultimo_login                                                                     DateTime?                @db.Timestamptz(6)
+  criado_em                                                                        DateTime?                @default(now()) @db.Timestamptz(6)
+  atualizado_em                                                                    DateTime?                @default(now()) @db.Timestamptz(6)
+  cpf_cnpj                                                                         String?                  @db.VarChar(255)
+  origem_cadastro                                                                  String?                  @db.VarChar(255)
+  id                                                                               String                   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  setor_id                                                                         String                   @db.Uuid
+  cargo_id                                                                         String                   @db.Uuid
+  auditoriaacesso                                                                  auditoriaacesso[]
+  historico_notificacoes_historico_notificacoes_motorista_destinatario_idTousuario historico_notificacoes[] @relation("historico_notificacoes_motorista_destinatario_idTousuario")
+  historico_notificacoes_historico_notificacoes_motorista_remetente_idTousuario    historico_notificacoes[] @relation("historico_notificacoes_motorista_remetente_idTousuario")
+  historico_pedidos                                                                historico_pedidos[]
+  pedido_motoristas_pedido_motoristas_usuario_destino_idTousuario                  pedido_motoristas[]      @relation("pedido_motoristas_usuario_destino_idTousuario")
+  pedido_motoristas_pedido_motoristas_usuario_origem_idTousuario                   pedido_motoristas[]      @relation("pedido_motoristas_usuario_origem_idTousuario")
+  pedido_notificacoes_pedido_notificacoes_motorista_destinatario_idTousuario       pedido_notificacoes[]    @relation("pedido_notificacoes_motorista_destinatario_idTousuario")
+  pedido_notificacoes_pedido_notificacoes_motorista_remetente_idTousuario          pedido_notificacoes[]    @relation("pedido_notificacoes_motorista_remetente_idTousuario")
+  pedido_rejeicoes_pedido_rejeicoes_motorista_destino_idTousuario                  pedido_rejeicoes[]       @relation("pedido_rejeicoes_motorista_destino_idTousuario")
+  pedido_rejeicoes_pedido_rejeicoes_motorista_rejeitor_idTousuario                 pedido_rejeicoes[]       @relation("pedido_rejeicoes_motorista_rejeitor_idTousuario")
+  pedidos                                                                          pedidos[]
+  pedidos_perdidos_pedidos_perdidos_motorista_ultimo_idTousuario                   pedidos_perdidos[]       @relation("pedidos_perdidos_motorista_ultimo_idTousuario")
+  pedidos_perdidos_pedidos_perdidos_usuario_recuperador_idTousuario                pedidos_perdidos[]       @relation("pedidos_perdidos_usuario_recuperador_idTousuario")
+  cargo                                                                            cargo                    @relation(fields: [cargo_id], references: [id], map: "fk_usuario_cargo")
+  setor                                                                            setor                    @relation(fields: [setor_id], references: [id], map: "fk_usuario_setor")
+  filial                                                                           filial                   @relation(fields: [filial_id], references: [id])
+}
